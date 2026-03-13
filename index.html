@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Our Hangout</title>
+    
+    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+    
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f9;
+            color: #333;
+            display: flex;
+            justify-content: center;
+            padding: 50px;
+        }
+
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            text-align: center;
+            max-width: 400px;
+            width: 100%;
+        }
+
+        .card {
+            border: 1px solid #ddd;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 8px;
+            background: #fafafa;
+        }
+
+        input, button {
+            padding: 10px;
+            margin: 5px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+
+        button {
+            background-color: #007bff;
+            color: white;
+            cursor: pointer;
+            border: none;
+        }
+
+        button:hover {
+            background-color: #0056b3;
+        }
+
+        #chat-box {
+            margin-top: 20px;
+            padding: 10px;
+            background: #eee;
+            height: 100px;
+            overflow-y: auto;
+            border-radius: 5px;
+            text-align: left;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Long Distance Hangout</h1>
+        <p id="status">Status: Disconnected 🔴</p>
+
+        <div id="lobby-screen">
+            <div class="card">
+                <h3>Create a Room</h3>
+                <p>Your Code: <strong id="my-code">Generating...</strong></p>
+                <p style="font-size: 0.8em; color: gray;">(Share this code with your friend)</p>
+            </div>
+
+            <div class="card">
+                <h3>Join a Friend</h3>
+                <input type="text" id="friend-code" placeholder="Paste code here">
+                <button id="join-btn">Join Room</button>
+            </div>
+        </div>
+
+        <div id="hangout-screen" style="display: none;">
+            <h2>You are connected! 🎉</h2>
+            <p>Ready to add games and music.</p>
+            <button id="ping-btn">Send a Test "Hello"</button>
+            <div id="chat-box"></div>
+        </div>
+    </div>
+
+    <script>
+        // Initialize PeerJS (we let it generate a random ID for us)
+        const peer = new Peer(); 
+        let connection; // This will hold the data connection
+
+        // HTML Elements
+        const myCodeDisplay = document.getElementById("my-code");
+        const friendCodeInput = document.getElementById("friend-code");
+        const statusDisplay = document.getElementById("status");
+        const lobbyScreen = document.getElementById("lobby-screen");
+        const hangoutScreen = document.getElementById("hangout-screen");
+        const chatBox = document.getElementById("chat-box");
+
+        // 1. When PeerJS is ready, display your unique code
+        peer.on('open', (id) => {
+            myCodeDisplay.innerText = id;
+        });
+
+        // 2. If someone connects to YOU (You are the host)
+        peer.on('connection', (conn) => {
+            connection = conn;
+            setupConnection();
+        });
+
+        // 3. If you connect to a FRIEND (You clicked Join)
+        document.getElementById("join-btn").addEventListener("click", () => {
+            const friendId = friendCodeInput.value;
+            if (friendId) {
+                connection = peer.connect(friendId);
+                setupConnection();
+            }
+        });
+
+        // 4. What happens when connected
+        function setupConnection() {
+            connection.on('open', () => {
+                // Change UI
+                statusDisplay.innerText = "Status: Connected 🟢";
+                lobbyScreen.style.display = "none";
+                hangoutScreen.style.display = "block";
+            });
+
+            // Handle receiving data (like chat messages or game moves later)
+            connection.on('data', (data) => {
+                const message = document.createElement("p");
+                message.innerText = "Friend: " + data;
+                chatBox.appendChild(message);
+            });
+        }
+
+        // 5. Send a test message
+        document.getElementById("ping-btn").addEventListener("click", () => {
+            if (connection && connection.open) {
+                connection.send("Hello! The connection works!");
+                
+                const myMessage = document.createElement("p");
+                myMessage.innerText = "Me: Hello! The connection works!";
+                chatBox.appendChild(myMessage);
+            }
+        });
+    </script>
+</body>
+</html>
